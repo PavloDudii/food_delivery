@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import type { CartItem, Dish } from '../types';
+import { useAuth } from './AuthContext';
+import AuthModal from '../components/Modal/AuthModal';
 
 interface CartContextType {
   items: CartItem[];
@@ -25,6 +27,8 @@ export const useCart = () => {
 export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [items, setItems] = useState<CartItem[]>([]);
   const [restaurantId, setRestaurantId] = useState<number | null>(null);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const { user } = useAuth();
 
   // Load cart from localStorage
   useEffect(() => {
@@ -46,6 +50,12 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [items, restaurantId]);
 
   const addItem = (dish: Dish, quantity = 1) => {
+    // Check if user is authenticated
+    if (!user) {
+      setShowAuthModal(true);
+      return;
+    }
+
     // Check if adding from different restaurant
     if (restaurantId && restaurantId !== dish.restaurant_id) {
       if (
@@ -119,6 +129,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }}
     >
       {children}
+      <AuthModal isOpen={showAuthModal} onClose={() => setShowAuthModal(false)} />
     </CartContext.Provider>
   );
 };

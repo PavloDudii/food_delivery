@@ -8,6 +8,9 @@ import type {
   RegisterData,
   AuthResponse,
   DeliveryType,
+  Review,
+  ReviewCreate,
+  ReviewUpdate,
 } from '../types';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
@@ -19,14 +22,73 @@ const api = axios.create({
   },
 });
 
-// Add auth token to requests
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+// Request interceptor - Add auth token
+api.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem('token');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    console.log(`[API Request] ${config.method?.toUpperCase()} ${config.url}`, {
+      params: config.params,
+      data: config.data,
+    });
+    return config;
+  },
+  (error) => {
+    console.error('[API Request Error]', error);
+    return Promise.reject(error);
   }
-  return config;
-});
+);
+
+// Response interceptor - Handle errors globally
+api.interceptors.response.use(
+  (response) => {
+    console.log(`[API Response] ${response.config.method?.toUpperCase()} ${response.config.url}`, {
+      status: response.status,
+      data: response.data,
+    });
+    return response;
+  },
+  (error) => {
+    if (error.response) {
+      // Server responded with error status
+      console.error(`[API Error] ${error.config?.method?.toUpperCase()} ${error.config?.url}`, {
+        status: error.response.status,
+        data: error.response.data,
+      });
+
+      // Handle validation errors specifically
+      if (error.response.status === 422 && error.response.data.errors) {
+        const validationErrors = error.response.data.errors
+          .map((err: any) => `${err.field}: ${err.message}`)
+          .join(', ');
+        console.error('[Validation Errors]', validationErrors);
+      }
+
+      // Handle auth errors
+      if (error.response.status === 401) {
+        // Don't redirect if this is a login attempt (login failures should be handled by the form)
+        const isLoginRequest = error.config?.url?.includes('/auth/login');
+        if (!isLoginRequest) {
+          console.warn('[Auth Error] Unauthorized - redirecting to login');
+          localStorage.removeItem('token');
+          window.location.href = '/login';
+        }
+      }
+    } else if (error.request) {
+      // Request made but no response
+      console.error('[API Error] No response received', {
+        url: error.config?.url,
+        method: error.config?.method,
+      });
+    } else {
+      // Error setting up request
+      console.error('[API Error] Request setup failed', error.message);
+    }
+    return Promise.reject(error);
+  }
+);
 
 // Auth API
 export const authAPI = {
@@ -167,9 +229,21 @@ export const orderAPI = {
 
   updateStatus: async (
     id: number,
-    updates: { status?: string; is_paid?: boolean }
+    updates: { status?: string; is_paid?: boolean; cancellation_reason?: string }
   ): Promise<Order> => {
     const { data } = await api.put<Order>(`/orders/${id}/status`, updates);
+    return data;
+  },
+
+  getByRestaurant: async (restaurantId: number, skip = 0, limit = 100): Promise<Order[]> => {
+    const { data } = await api.get<Order[]>(`/orders/restaurant/${restaurantId}`, {
+      params: { skip, limit },
+    });
+    return data;
+  },
+
+  completeOrder: async (id: number): Promise<Order> => {
+    const { data } = await api.put<Order>(`/orders/${id}/complete`);
     return data;
   },
 
@@ -178,6 +252,37 @@ export const orderAPI = {
       params: { delivery_type: deliveryType },
     });
     return data;
+  },
+};
+
+// Review API
+export const reviewAPI = {
+  create: async (review: ReviewCreate): Promise<Review> => {
+    const { data } = await api.post<Review>('/reviews/', review);
+    return data;
+  },
+
+  getByRestaurant: async (restaurantId: number, skip = 0, limit = 100): Promise<Review[]> => {
+    const { data } = await api.get<Review[]>(`/reviews/restaurant/${restaurantId}`, {
+      params: { skip, limit },
+    });
+    return data;
+  },
+
+  getMyReviews: async (skip = 0, limit = 100): Promise<Review[]> => {
+    const { data } = await api.get<Review[]>('/reviews/my', {
+      params: { skip, limit },
+    });
+    return data;
+  },
+
+  update: async (id: number, updates: ReviewUpdate): Promise<Review> => {
+    const { data } = await api.put<Review>(`/reviews/${id}`, updates);
+    return data;
+  },
+
+  delete: async (id: number): Promise<void> => {
+    await api.delete(`/reviews/${id}`);
   },
 };
 

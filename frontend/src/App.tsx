@@ -11,7 +11,11 @@ import RestaurantDetailPage from './pages/RestaurantDetailPage';
 import CartPage from './pages/CartPage';
 import CheckoutPage from './pages/CheckoutPage';
 import OrdersPage from './pages/OrdersPage';
+import OrdersRedirectPage from './pages/OrdersRedirectPage';
 import ProfilePage from './pages/ProfilePage';
+import MyRestaurantPage from './pages/MyRestaurantPage';
+import MenuManagementPage from './pages/MenuManagementPage';
+import RestaurantOrdersPage from './pages/RestaurantOrdersPage';
 
 function App() {
   return (
@@ -29,8 +33,12 @@ function App() {
                 <Route path="/restaurant/:id" element={<RestaurantDetailPage />} />
                 <Route path="/cart" element={<CartPage />} />
                 <Route path="/checkout" element={<CheckoutPage />} />
-                <Route path="/orders" element={<OrdersPage />} />
+                <Route path="/orders" element={<OrdersRedirectPage />} />
+                <Route path="/my-orders" element={<OrdersPage />} />
                 <Route path="/profile" element={<ProfilePage />} />
+                <Route path="/my-restaurant" element={<MyRestaurantPage />} />
+                <Route path="/my-restaurant/menu" element={<MenuManagementPage />} />
+                <Route path="/my-restaurant/:restaurantId/orders" element={<RestaurantOrdersPage />} />
               </Routes>
             </main>
             <Footer />

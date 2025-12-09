@@ -4,6 +4,7 @@ export interface User {
   username: string;
   full_name?: string;
   phone?: string;
+  address?: string;
   role: 'customer' | 'restaurant_owner' | 'admin' | 'courier';
   loyalty_points: number;
   is_premium: boolean;
@@ -17,6 +18,8 @@ export interface Restaurant {
   name: string;
   description?: string;
   cuisine_type: string;
+  address?: string;
+  phone?: string;
   rating: number;
   review_count: number;
   average_delivery_time: number;
@@ -46,6 +49,7 @@ export interface OrderItem {
   quantity: number;
   price: number;
   subtotal: number;
+  dish_name?: string;
 }
 
 export interface Order {
@@ -61,6 +65,8 @@ export interface Order {
   total: number;
   delivery_address: string;
   notes?: string;
+  cancellation_reason?: string;
+  restaurant_name?: string;
   items: OrderItem[];
   created_at: string;
   updated_at: string;
@@ -74,6 +80,7 @@ export type OrderStatus =
   | 'ready'
   | 'delivering'
   | 'delivered'
+  | 'completed'
   | 'cancelled';
 
 export type PaymentMethod = 'cash' | 'online' | 'card';
@@ -101,4 +108,26 @@ export interface RegisterData {
 export interface AuthResponse {
   access_token: string;
   token_type: string;
+}
+
+export interface Review {
+  id: number;
+  rating: number;
+  comment?: string;
+  restaurant_id: number;
+  user_id: number;
+  username: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ReviewCreate {
+  rating: number;
+  comment?: string;
+  restaurant_id: number;
+}
+
+export interface ReviewUpdate {
+  rating?: number;
+  comment?: string;
 }

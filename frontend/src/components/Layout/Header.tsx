@@ -35,31 +35,43 @@ const Header: React.FC = () => {
             </Link>
 
             {isAuthenticated && user?.role === 'restaurant_owner' && (
-              <Link
-                to="/owner/dashboard"
-                className="hover:text-beige-200 transition-colors font-medium"
-              >
-                Dashboard
-              </Link>
-            )}
-
-            {isAuthenticated && (
               <>
+                <Link
+                  to="/my-restaurant"
+                  className="hover:text-beige-200 transition-colors font-medium"
+                >
+                  My Restaurant
+                </Link>
                 <Link
                   to="/orders"
                   className="hover:text-beige-200 transition-colors font-medium"
                 >
-                  My Orders
+                  Orders
                 </Link>
+              </>
+            )}
 
-                <Link to="/cart" className="relative">
-                  <ShoppingCart className="w-6 h-6 hover:text-beige-200 transition-colors" />
-                  {getItemCount() > 0 && (
-                    <span className="absolute -top-2 -right-2 bg-primary-500 text-white text-xs w-5 h-5 flex items-center justify-center rounded-full font-bold">
-                      {getItemCount()}
-                    </span>
-                  )}
-                </Link>
+            {isAuthenticated && (
+              <>
+                {user?.role === 'customer' && (
+                  <>
+                    <Link
+                      to="/orders"
+                      className="hover:text-beige-200 transition-colors font-medium"
+                    >
+                      My Orders
+                    </Link>
+
+                    <Link to="/cart" className="relative">
+                      <ShoppingCart className="w-6 h-6 hover:text-beige-200 transition-colors" />
+                      {getItemCount() > 0 && (
+                        <span className="absolute -top-2 -right-2 bg-primary-500 text-white text-xs w-5 h-5 flex items-center justify-center rounded-full font-bold">
+                          {getItemCount()}
+                        </span>
+                      )}
+                    </Link>
+                  </>
+                )}
 
                 <div className="flex items-center space-x-4">
                   <Link to="/profile" className="flex items-center space-x-2 hover:text-beige-200">
@@ -112,24 +124,38 @@ const Header: React.FC = () => {
                 Restaurants
               </Link>
 
+              {isAuthenticated && user?.role === 'restaurant_owner' && (
+                <Link
+                  to="/my-restaurant"
+                  className="hover:text-beige-200 transition-colors font-medium py-2"
+                  onClick={() => setIsMenuOpen(false)}
+                >
+                  My Restaurant
+                </Link>
+              )}
+
               {isAuthenticated && (
                 <>
-                  <Link
-                    to="/orders"
-                    className="hover:text-beige-200 transition-colors font-medium py-2"
-                    onClick={() => setIsMenuOpen(false)}
-                  >
-                    My Orders
-                  </Link>
+                  {user?.role === 'customer' && (
+                    <>
+                      <Link
+                        to="/orders"
+                        className="hover:text-beige-200 transition-colors font-medium py-2"
+                        onClick={() => setIsMenuOpen(false)}
+                      >
+                        My Orders
+                      </Link>
 
-                  <Link
-                    to="/cart"
-                    className="hover:text-beige-200 transition-colors font-medium py-2 flex items-center"
-                    onClick={() => setIsMenuOpen(false)}
-                  >
-                    <ShoppingCart className="w-5 h-5 mr-2" />
-                    Cart ({getItemCount()})
-                  </Link>
+                      <Link
+                        to="/cart"
+                        className="hover:text-beige-200 transition-colors font-medium py-2 flex items-center"
+                        onClick={() => setIsMenuOpen(false)}
+                      >
+                        <ShoppingCart className="w-5 h-5 mr-2" />
+                        Cart ({getItemCount()})
+                      </Link>
+                    </>
+                  )}
 
                   <Link
                     to="/profile"
