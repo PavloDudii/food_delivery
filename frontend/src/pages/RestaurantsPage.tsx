@@ -10,18 +10,33 @@ const RestaurantsPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCuisine, setSelectedCuisine] = useState(searchParams.get('cuisine') || '');
+  const [maxDeliveryTime, setMaxDeliveryTime] = useState<number | ''>('');
 
   const cuisines = ['All', 'Italian', 'Japanese', 'Ukrainian', 'American', 'Chinese', 'Mexican', 'Indian', 'Thai'];
+  const deliveryTimeOptions: Array<{ label: string; value: number | '' }> = [
+    { label: 'Any time', value: '' },
+    { label: 'Under 20 min', value: 20 },
+    { label: 'Under 30 min', value: 30 },
+    { label: 'Under 45 min', value: 45 },
+    { label: 'Under 60 min', value: 60 },
+  ];
 
   useEffect(() => {
     loadRestaurants();
-  }, [selectedCuisine]);
+  }, [selectedCuisine, maxDeliveryTime]);
 
   const loadRestaurants = async () => {
     setLoading(true);
     try {
-      if (selectedCuisine && selectedCuisine !== 'All') {
-        const filtered = await restaurantAPI.filter({ cuisine_type: selectedCuisine });
+      if (selectedCuisine || maxDeliveryTime) {
+        const filters: any = {};
+        if (selectedCuisine && selectedCuisine !== 'All') {
+          filters.cuisine_type = selectedCuisine;
+        }
+        if (maxDeliveryTime) {
+          filters.max_delivery_time = maxDeliveryTime;
+        }
+        const filtered = await restaurantAPI.filter(filters);
         setRestaurants(filtered);
       } else {
         const all = await restaurantAPI.getAll();
@@ -59,7 +74,7 @@ const RestaurantsPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-3 mb-4">
             {cuisines.map((cuisine) => (
               <button
                 key={cuisine}
@@ -73,6 +88,26 @@ const RestaurantsPage: React.FC = () => {
                 {cuisine}
               </button>
             ))}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Clock className="w-5 h-5" />
+            <span className="font-medium">Delivery time:</span>
+            <div className="flex flex-wrap gap-2">
+              {deliveryTimeOptions.map((option) => (
+                <button
+                  key={option.label}
+                  onClick={() => setMaxDeliveryTime(option.value)}
+                  className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${
+                    maxDeliveryTime === option.value
+                      ? 'bg-beige-200 text-dark-green'
+                      : 'bg-primary-700 text-white hover:bg-primary-600'
+                  }`}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -97,6 +132,7 @@ const RestaurantsPage: React.FC = () => {
               onClick={() => {
                 setSearchTerm('');
                 setSelectedCuisine('');
+                setMaxDeliveryTime('');
               }}
               className="mt-4 text-primary-600 hover:text-primary-700 font-medium"
             >
@@ -143,8 +179,14 @@ const RestaurantsPage: React.FC = () => {
                     <div className="flex items-center justify-between text-sm text-gray-600">
                       <div className="flex items-center gap-1">
                         <Star className="w-4 h-4 text-yellow-500 fill-yellow-500" />
-                        <span className="font-semibold">{restaurant.rating.toFixed(1)}</span>
-                        <span>({restaurant.review_count})</span>
+                        {restaurant.review_count > 0 ? (
+                          <>
+                            <span className="font-semibold">{restaurant.rating.toFixed(1)}</span>
+                            <span>({restaurant.review_count})</span>
+                          </>
+                        ) : (
+                          <span className="text-gray-500">No ratings yet</span>
+                        )}
                       </div>
 
                       <div className="flex items-center gap-1">

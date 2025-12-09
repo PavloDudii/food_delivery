@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { LogIn, UtensilsCrossed } from 'lucide-react';
+import { LogIn, UtensilsCrossed, AlertCircle } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 
 const LoginPage: React.FC = () => {
@@ -8,12 +8,73 @@ const LoginPage: React.FC = () => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<{ username?: string; password?: string }>({});
+  const [touched, setTouched] = useState<{ username?: boolean; password?: boolean }>({});
   const { login } = useAuth();
   const navigate = useNavigate();
+
+  const validateField = (name: 'username' | 'password', value: string): string => {
+    switch (name) {
+      case 'username':
+        if (!value) return 'Username is required';
+        if (value.length < 3) return 'Username must be at least 3 characters';
+        return '';
+
+      case 'password':
+        if (!value) return 'Password is required';
+        if (value.length < 6) return 'Password must be at least 6 characters';
+        return '';
+
+      default:
+        return '';
+    }
+  };
+
+  const handleUsernameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setUsername(value);
+
+    if (touched.username) {
+      const error = validateField('username', value);
+      setFieldErrors(prev => ({ ...prev, username: error }));
+    }
+
+    if (error) setError('');
+  };
+
+  const handlePasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setPassword(value);
+
+    if (touched.password) {
+      const error = validateField('password', value);
+      setFieldErrors(prev => ({ ...prev, password: error }));
+    }
+
+    if (error) setError('');
+  };
+
+  const handleBlur = (field: 'username' | 'password', value: string) => {
+    setTouched(prev => ({ ...prev, [field]: true }));
+    const error = validateField(field, value);
+    setFieldErrors(prev => ({ ...prev, [field]: error }));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+
+    // Validate all fields
+    const usernameError = validateField('username', username);
+    const passwordError = validateField('password', password);
+
+    if (usernameError || passwordError) {
+      setFieldErrors({ username: usernameError, password: passwordError });
+      setTouched({ username: true, password: true });
+      setError('Please fix the errors before submitting');
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -42,8 +103,12 @@ const LoginPage: React.FC = () => {
         {/* Login Form */}
         <div className="bg-white rounded-2xl shadow-xl p-8">
           {error && (
-            <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-6">
-              {error}
+            <div className="bg-red-50 border-l-4 border-red-500 text-red-700 px-4 py-3 rounded-lg mb-6 flex items-start">
+              <AlertCircle className="w-5 h-5 mr-3 mt-0.5 flex-shrink-0" />
+              <div>
+                <p className="font-semibold">Login Failed</p>
+                <p className="text-sm mt-1">{error}</p>
+              </div>
             </div>
           )}
 
@@ -56,11 +121,15 @@ const LoginPage: React.FC = () => {
                 id="username"
                 type="text"
                 value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                onChange={handleUsernameChange}
+                onBlur={() => handleBlur('username', username)}
                 required
-                className="input-field"
+                className={`input-field ${fieldErrors.username && touched.username ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : ''}`}
                 placeholder="Enter your username"
               />
+              {fieldErrors.username && touched.username && (
+                <p className="mt-1 text-sm text-red-600">{fieldErrors.username}</p>
+              )}
             </div>
 
             <div>
@@ -71,11 +140,15 @@ const LoginPage: React.FC = () => {
                 id="password"
                 type="password"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={handlePasswordChange}
+                onBlur={() => handleBlur('password', password)}
                 required
-                className="input-field"
+                className={`input-field ${fieldErrors.password && touched.password ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : ''}`}
                 placeholder="Enter your password"
               />
+              {fieldErrors.password && touched.password && (
+                <p className="mt-1 text-sm text-red-600">{fieldErrors.password}</p>
+              )}
             </div>
 
             <div className="flex items-center justify-between">

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { UserPlus, UtensilsCrossed } from 'lucide-react';
+import { UserPlus, UtensilsCrossed, AlertCircle } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 
 const RegisterPage: React.FC = () => {
@@ -18,27 +18,106 @@ const RegisterPage: React.FC = () => {
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
   const { register } = useAuth();
   const navigate = useNavigate();
 
+  const validateField = (name: string, value: string): string => {
+    switch (name) {
+      case 'email':
+        if (!value) return 'Email is required';
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return 'Invalid email format';
+        return '';
+
+      case 'username':
+        if (!value) return 'Username is required';
+        if (value.length < 3) return 'Username must be at least 3 characters';
+        if (value.length > 50) return 'Username must be less than 50 characters';
+        if (!/^[a-zA-Z0-9_]+$/.test(value)) return 'Username can only contain letters, numbers, and underscores';
+        return '';
+
+      case 'password':
+        if (!value) return 'Password is required';
+        if (value.length < 6) return 'Password must be at least 6 characters';
+        if (value.length > 100) return 'Password must be less than 100 characters';
+        return '';
+
+      case 'confirmPassword':
+        if (!value) return 'Please confirm your password';
+        if (value !== formData.password) return 'Passwords do not match';
+        return '';
+
+      case 'phone':
+        if (value && !/^[+]?[\d\s\-()]+$/.test(value)) return 'Invalid phone number format';
+        return '';
+
+      default:
+        return '';
+    }
+  };
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
     setFormData({
       ...formData,
-      [e.target.name]: e.target.value,
+      [name]: value,
     });
+
+    // Validate field if it's been touched
+    if (touched[name]) {
+      const error = validateField(name, value);
+      setFieldErrors(prev => ({
+        ...prev,
+        [name]: error,
+      }));
+    }
+
+    // Clear general error when user starts typing
+    if (error) setError('');
+  };
+
+  const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setTouched(prev => ({ ...prev, [name]: true }));
+
+    const error = validateField(name, value);
+    setFieldErrors(prev => ({
+      ...prev,
+      [name]: error,
+    }));
+
+    // Also validate confirmPassword when password changes
+    if (name === 'password' && formData.confirmPassword && touched.confirmPassword) {
+      const confirmError = validateField('confirmPassword', formData.confirmPassword);
+      setFieldErrors(prev => ({
+        ...prev,
+        confirmPassword: confirmError,
+      }));
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
-    if (formData.password !== formData.confirmPassword) {
-      setError('Passwords do not match');
-      return;
-    }
+    // Validate all fields
+    const errors: Record<string, string> = {};
+    Object.keys(formData).forEach((key) => {
+      if (key !== 'confirmPassword' && key !== 'role' && key !== 'full_name' && key !== 'phone') {
+        const error = validateField(key, formData[key as keyof typeof formData]);
+        if (error) errors[key] = error;
+      }
+    });
 
-    if (formData.password.length < 6) {
-      setError('Password must be at least 6 characters long');
+    // Validate confirmPassword separately
+    const confirmError = validateField('confirmPassword', formData.confirmPassword);
+    if (confirmError) errors.confirmPassword = confirmError;
+
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      setTouched(Object.keys(errors).reduce((acc, key) => ({ ...acc, [key]: true }), {}));
+      setError('Please fix the errors before submitting');
       return;
     }
 
@@ -77,8 +156,12 @@ const RegisterPage: React.FC = () => {
         {/* Registration Form */}
         <div className="bg-white rounded-2xl shadow-xl p-8">
           {error && (
-            <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-6">
-              {error}
+            <div className="bg-red-50 border-l-4 border-red-500 text-red-700 px-4 py-3 rounded-lg mb-6 flex items-start">
+              <AlertCircle className="w-5 h-5 mr-3 mt-0.5 flex-shrink-0" />
+              <div>
+                <p className="font-semibold">Registration Failed</p>
+                <p className="text-sm mt-1">{error}</p>
+              </div>
             </div>
           )}
 
@@ -93,10 +176,14 @@ const RegisterPage: React.FC = () => {
                 type="email"
                 value={formData.email}
                 onChange={handleChange}
+                onBlur={handleBlur}
                 required
-                className="input-field"
+                className={`input-field ${fieldErrors.email && touched.email ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : ''}`}
                 placeholder="you@example.com"
               />
+              {fieldErrors.email && touched.email && (
+                <p className="mt-1 text-sm text-red-600">{fieldErrors.email}</p>
+              )}
             </div>
 
             <div>
@@ -109,10 +196,14 @@ const RegisterPage: React.FC = () => {
                 type="text"
                 value={formData.username}
                 onChange={handleChange}
+                onBlur={handleBlur}
                 required
-                className="input-field"
+                className={`input-field ${fieldErrors.username && touched.username ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : ''}`}
                 placeholder="Choose a username"
               />
+              {fieldErrors.username && touched.username && (
+                <p className="mt-1 text-sm text-red-600">{fieldErrors.username}</p>
+              )}
             </div>
 
             <div>
@@ -140,9 +231,13 @@ const RegisterPage: React.FC = () => {
                 type="tel"
                 value={formData.phone}
                 onChange={handleChange}
-                className="input-field"
+                onBlur={handleBlur}
+                className={`input-field ${fieldErrors.phone && touched.phone ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : ''}`}
                 placeholder="+1234567890"
               />
+              {fieldErrors.phone && touched.phone && (
+                <p className="mt-1 text-sm text-red-600">{fieldErrors.phone}</p>
+              )}
             </div>
 
             <div>
@@ -155,10 +250,14 @@ const RegisterPage: React.FC = () => {
                 type="password"
                 value={formData.password}
                 onChange={handleChange}
+                onBlur={handleBlur}
                 required
-                className="input-field"
+                className={`input-field ${fieldErrors.password && touched.password ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : ''}`}
                 placeholder="At least 6 characters"
               />
+              {fieldErrors.password && touched.password && (
+                <p className="mt-1 text-sm text-red-600">{fieldErrors.password}</p>
+              )}
             </div>
 
             <div>
@@ -171,10 +270,14 @@ const RegisterPage: React.FC = () => {
                 type="password"
                 value={formData.confirmPassword}
                 onChange={handleChange}
+                onBlur={handleBlur}
                 required
-                className="input-field"
+                className={`input-field ${fieldErrors.confirmPassword && touched.confirmPassword ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : ''}`}
                 placeholder="Repeat password"
               />
+              {fieldErrors.confirmPassword && touched.confirmPassword && (
+                <p className="mt-1 text-sm text-red-600">{fieldErrors.confirmPassword}</p>
+              )}
             </div>
 
             {!isOwner && (
