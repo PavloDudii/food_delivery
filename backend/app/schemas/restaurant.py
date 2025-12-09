@@ -9,6 +9,7 @@ class RestaurantBase(BaseModel):
     name: str = Field(..., min_length=1, max_length=200)
     description: Optional[str] = None
     cuisine_type: str = Field(..., min_length=1, max_length=50)
+    image_url: Optional[str] = None
     min_order_amount: float = Field(default=0.0, ge=0)
     delivery_fee: float = Field(default=0.0, ge=0)
     average_delivery_time: int = Field(default=30, gt=0)
@@ -24,6 +25,7 @@ class RestaurantUpdate(BaseModel):
     name: Optional[str] = Field(None, min_length=1, max_length=200)
     description: Optional[str] = None
     cuisine_type: Optional[str] = Field(None, min_length=1, max_length=50)
+    image_url: Optional[str] = None
     min_order_amount: Optional[float] = Field(None, ge=0)
     delivery_fee: Optional[float] = Field(None, ge=0)
     average_delivery_time: Optional[int] = Field(None, gt=0)

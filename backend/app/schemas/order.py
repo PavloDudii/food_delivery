@@ -21,6 +21,7 @@ class OrderItemResponse(OrderItemBase):
     id: int
     price: float
     subtotal: float
+    dish_name: Optional[str] = None
 
     class Config:
         from_attributes = True
@@ -37,12 +38,14 @@ class OrderBase(BaseModel):
 class OrderCreate(OrderBase):
     """Schema for creating an order (Builder pattern concept)."""
     items: List[OrderItemCreate] = Field(..., min_items=1)
+    use_loyalty_discount: bool = False  # Use 50 points for 10% discount
 
 
 class OrderUpdate(BaseModel):
     """Schema for updating order status."""
     status: Optional[OrderStatus] = None
     is_paid: Optional[bool] = None
+    cancellation_reason: Optional[str] = Field(None, max_length=500)
 
 
 class OrderResponse(OrderBase):
@@ -55,6 +58,8 @@ class OrderResponse(OrderBase):
     delivery_fee: float
     discount: float
     total: float
+    cancellation_reason: Optional[str]
+    restaurant_name: Optional[str] = None
     items: List[OrderItemResponse]
     created_at: datetime
     updated_at: datetime

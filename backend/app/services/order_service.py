@@ -1,17 +1,20 @@
 """Order service with business logic."""
-from typing import List
+from typing import List, Optional
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.order import Order, OrderItem, OrderStatus
+from app.models.user import User
 from app.models.dish import Dish
 from app.models.delivery import Delivery, DeliveryType
 from app.repositories.order import OrderRepository
 from app.repositories.dish import DishRepository
 from app.repositories.restaurant import RestaurantRepository
+from app.repositories.user import UserRepository
 from app.schemas.order import OrderCreate, OrderItemCreate
 from app.services.payment_strategy import PaymentFactory
 from app.services.delivery_strategy import DeliveryFactory
 from app.services.notification_service import NotificationService
+from app.services.loyalty_service import LoyaltyService
 
 
 class OrderBuilder:
@@ -98,14 +101,20 @@ class OrderService:
         order_data: OrderCreate,
         delivery_type: DeliveryType = DeliveryType.STANDARD,
     ) -> Order:
-        """Create a new order using Builder pattern."""
+        """Create a new order using Builder pattern with loyalty integration."""
         dish_repo = DishRepository(self.db)
         restaurant_repo = RestaurantRepository(self.db)
+        user_repo = UserRepository(self.db)
+        loyalty_service = LoyaltyService(self.db)
 
-        # Get restaurant
+        # Get restaurant and user
         restaurant = await restaurant_repo.get(order_data.restaurant_id)
         if not restaurant:
             raise ValueError("Restaurant not found")
+
+        user = await user_repo.get(customer_id)
+        if not user:
+            raise ValueError("User not found")
 
         # Build order using Builder pattern
         builder = OrderBuilder(self.db)
@@ -117,22 +126,57 @@ class OrderService:
         if order_data.notes:
             builder.set_notes(order_data.notes)
 
-        # Add items and calculate totals
+        # Add items and calculate food subtotal
+        food_subtotal = 0.0
         for item in order_data.items:
             dish = await dish_repo.get(item.dish_id)
             if not dish or not dish.is_available:
                 raise ValueError(f"Dish {item.dish_id} not available")
 
             builder.add_item(item.dish_id, item.quantity, dish.price)
+            food_subtotal += dish.price * item.quantity
 
         # Calculate delivery fee using Strategy pattern
         delivery_strategy = DeliveryFactory.get_delivery_strategy(delivery_type.value)
-        delivery_fee = delivery_strategy.calculate_delivery_fee(restaurant.delivery_fee)
+        base_delivery_fee = delivery_strategy.calculate_delivery_fee(restaurant.delivery_fee)
 
-        builder.calculate_totals(delivery_fee)
+        # Apply loyalty discounts
+        discount_amount = 0.0
+        final_delivery_fee = base_delivery_fee
+
+        # Calculate restaurant loyalty discount (5% after 10 orders)
+        restaurant_discount = await loyalty_service.get_restaurant_discount(
+            customer_id, restaurant.id
+        )
+
+        # Apply point discount if requested (10% for 50 points)
+        point_discount = 0.0
+        if order_data.use_loyalty_discount:
+            if await loyalty_service.can_use_discount(user):
+                user, point_discount = await loyalty_service.apply_discount(user)
+            else:
+                raise ValueError("Not enough loyalty points for discount")
+
+        # Calculate total discount on food
+        total_discount_percent = point_discount + restaurant_discount
+        discount_amount = food_subtotal * total_discount_percent
+
+        # Free delivery for premium members
+        if user.is_premium:
+            final_delivery_fee = 0.0
+
+        builder.calculate_totals(final_delivery_fee, discount_amount)
 
         # Build order
         order = await builder.build()
+
+        # Award loyalty points (1 point per $1 spent on food, after discounts)
+        discounted_food_total = food_subtotal - discount_amount
+        points_earned = await loyalty_service.calculate_points_earned(discounted_food_total)
+        await loyalty_service.award_points(user, points_earned)
+
+        # Increment restaurant order count for loyalty tracking
+        await loyalty_service.increment_restaurant_order_count(customer_id, restaurant.id)
 
         # Create delivery record
         estimated_time = delivery_strategy.estimate_delivery_time(

@@ -1,4 +1,5 @@
 """Order endpoints."""
+import logging
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -13,6 +14,7 @@ from app.services.order_service import OrderService
 from app.api.dependencies import get_current_active_user
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 
 @router.post("/", response_model=OrderResponse, status_code=status.HTTP_201_CREATED)
@@ -23,6 +25,10 @@ async def create_order(
     db: AsyncSession = Depends(get_db),
 ):
     """Create a new order."""
+    logger.info(
+        f"Creating order for user {current_user.username} (ID: {current_user.id}), "
+        f"restaurant: {order_in.restaurant_id}, delivery type: {delivery_type.value}"
+    )
     try:
         order_service = OrderService(db)
         order = await order_service.create_order(
@@ -37,9 +43,11 @@ async def create_order(
         order_repo = OrderRepository(db)
         order = await order_repo.get_with_items(order.id)
 
+        logger.info(f"Order created successfully: ID {order.id}, total: ${order.total}")
         return order
 
     except ValueError as e:
+        logger.error(f"Order creation failed for user {current_user.id}: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
@@ -99,17 +107,132 @@ async def update_order_status(
             detail="Not enough permissions"
         )
 
+    order_repo = OrderRepository(db)
+    order = await order_repo.get_with_items(order_id)
+
+    if not order:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Order not found"
+        )
+
+    # Verify restaurant ownership
+    if current_user.role.value == "restaurant_owner":
+        from app.repositories.restaurant import RestaurantRepository
+        restaurant_repo = RestaurantRepository(db)
+        restaurant = await restaurant_repo.get(order.restaurant_id)
+
+        if restaurant and restaurant.owner_id != current_user.id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You can only update orders for your own restaurants"
+            )
+
     try:
         order_service = OrderService(db)
+        update_data = {}
 
         if status_update.status:
             order = await order_service.update_order_status(order_id, status_update.status)
 
-        if status_update.is_paid is not None:
-            order_repo = OrderRepository(db)
-            order = await order_repo.get_with_items(order_id)
-            order = await order_repo.update(order, {"is_paid": status_update.is_paid})
+            # If cancelling, require a reason
+            if status_update.status == OrderStatus.CANCELLED:
+                if not status_update.cancellation_reason:
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail="Cancellation reason is required when cancelling an order"
+                    )
+                update_data["cancellation_reason"] = status_update.cancellation_reason
 
+        if status_update.is_paid is not None:
+            update_data["is_paid"] = status_update.is_paid
+
+        if update_data:
+            order = await order_repo.update(order, update_data)
+
+        await db.commit()
+        await db.refresh(order)
+
+        return order
+
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e)
+        )
+
+
+@router.get("/restaurant/{restaurant_id}", response_model=List[OrderResponse])
+async def get_restaurant_orders(
+    restaurant_id: int,
+    skip: int = 0,
+    limit: int = 100,
+    current_user: User = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Get orders for a specific restaurant (restaurant owner only)."""
+    if current_user.role.value not in ["admin", "restaurant_owner"]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only restaurant owners can access restaurant orders"
+        )
+
+    # Verify ownership
+    if current_user.role.value == "restaurant_owner":
+        from app.repositories.restaurant import RestaurantRepository
+        restaurant_repo = RestaurantRepository(db)
+        restaurant = await restaurant_repo.get(restaurant_id)
+
+        if not restaurant:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Restaurant not found"
+            )
+
+        if restaurant.owner_id != current_user.id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You can only view orders for your own restaurants"
+            )
+
+    order_repo = OrderRepository(db)
+    orders = await order_repo.get_by_restaurant(restaurant_id, skip=skip, limit=limit)
+    return orders
+
+
+@router.put("/{order_id}/complete", response_model=OrderResponse)
+async def complete_order(
+    order_id: int,
+    current_user: User = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Customer confirms delivery completion."""
+    order_repo = OrderRepository(db)
+    order = await order_repo.get_with_items(order_id)
+
+    if not order:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Order not found"
+        )
+
+    # Only the customer who placed the order can complete it
+    if order.customer_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You can only complete your own orders"
+        )
+
+    # Order must be in delivered status
+    if order.status != OrderStatus.DELIVERED:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Order can only be completed when it's in delivered status"
+        )
+
+    try:
+        order_service = OrderService(db)
+        order = await order_service.update_order_status(order_id, OrderStatus.COMPLETED)
         await db.commit()
         await db.refresh(order)
 
