@@ -27,6 +27,9 @@ class Restaurant(Base):
         index=True
     )  # Italian, Japanese, Ukrainian, etc.
 
+    # Image
+    image_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+
     # Ratings and reviews
     rating: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
     review_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
@@ -72,6 +75,17 @@ class Restaurant(Base):
         cascade="all, delete-orphan"
     )
     orders: Mapped[list["Order"]] = relationship("Order", back_populates="restaurant")
+    reviews: Mapped[list["Review"]] = relationship(
+        "Review",
+        back_populates="restaurant",
+        cascade="all, delete-orphan"
+    )
+
+    user_stats: Mapped[list["UserRestaurantStats"]] = relationship(
+        "UserRestaurantStats",
+        back_populates="restaurant",
+        cascade="all, delete-orphan"
+    )
 
     def __repr__(self) -> str:
         return f"<Restaurant(id={self.id}, name={self.name}, cuisine={self.cuisine_type})>"

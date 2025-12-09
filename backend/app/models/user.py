@@ -73,5 +73,17 @@ class User(Base):
         back_populates="owner"
     )
 
+    reviews: Mapped[list["Review"]] = relationship(
+        "Review",
+        back_populates="user",
+        cascade="all, delete-orphan"
+    )
+
+    restaurant_stats: Mapped[list["UserRestaurantStats"]] = relationship(
+        "UserRestaurantStats",
+        back_populates="user",
+        cascade="all, delete-orphan"
+    )
+
     def __repr__(self) -> str:
         return f"<User(id={self.id}, email={self.email}, role={self.role})>"

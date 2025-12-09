@@ -22,6 +22,7 @@ class OrderStatus(str, enum.Enum):
     READY = "ready"
     DELIVERING = "delivering"
     DELIVERED = "delivered"
+    COMPLETED = "completed"
     CANCELLED = "cancelled"
 
 
@@ -79,6 +80,9 @@ class Order(Base):
     # Delivery address
     delivery_address: Mapped[str] = mapped_column(String(500), nullable=False)
     notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
+    # Cancellation reason (for cancelled orders)
+    cancellation_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     # Timestamps
     created_at: Mapped[datetime] = mapped_column(

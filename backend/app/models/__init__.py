@@ -7,6 +7,7 @@ from app.models.restaurant import Restaurant
 from app.models.dish import Dish
 from app.models.order import Order, OrderItem, OrderStatus
 from app.models.delivery import Delivery, DeliveryType
+from app.models.user_restaurant_stats import UserRestaurantStats
 
 __all__ = [
     "User",
@@ -17,4 +18,5 @@ __all__ = [
     "OrderStatus",
     "Delivery",
     "DeliveryType",
+    "UserRestaurantStats",
 ]
