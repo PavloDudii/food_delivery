@@ -1,4 +1,5 @@
 """User schemas for request/response validation."""
+
 from datetime import datetime
 from typing import Optional
 from pydantic import BaseModel, EmailStr, Field
@@ -7,6 +8,7 @@ from app.models.user import UserRole
 
 class UserBase(BaseModel):
     """Base user schema."""
+
     email: EmailStr
     username: str = Field(..., min_length=3, max_length=50)
     full_name: Optional[str] = None
@@ -15,18 +17,21 @@ class UserBase(BaseModel):
 
 class UserCreate(UserBase):
     """Schema for user registration."""
+
     password: str = Field(..., min_length=6)
     role: UserRole = UserRole.CUSTOMER
 
 
 class UserLogin(BaseModel):
     """Schema for user login."""
+
     username: str
     password: str
 
 
 class UserUpdate(BaseModel):
     """Schema for updating user data."""
+
     email: Optional[EmailStr] = None
     username: Optional[str] = Field(None, min_length=3, max_length=50)
     full_name: Optional[str] = None
@@ -36,6 +41,7 @@ class UserUpdate(BaseModel):
 
 class UserResponse(UserBase):
     """Schema for user response."""
+
     id: int
     role: UserRole
     loyalty_points: float
@@ -50,10 +56,12 @@ class UserResponse(UserBase):
 
 class Token(BaseModel):
     """Schema for JWT token response."""
+
     access_token: str
     token_type: str = "bearer"
 
 
 class TokenData(BaseModel):
     """Schema for JWT token data."""
+
     username: Optional[str] = None

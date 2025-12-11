@@ -1,10 +1,11 @@
 """Order repository for data access."""
+
 from typing import List
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload, joinedload
+from sqlalchemy.orm import selectinload
 
-from app.models.order import Order, OrderItem, OrderStatus
+from app.models.order import Order, OrderStatus
 from app.models.dish import Dish
 from app.models.restaurant import Restaurant
 from app.repositories.base import BaseRepository
@@ -18,7 +19,6 @@ class OrderRepository(BaseRepository[Order]):
 
     async def _enrich_order_with_names(self, order: Order) -> Order:
         """Enrich order with dish names and restaurant name."""
-        # Get restaurant name
         restaurant_result = await self.db.execute(
             select(Restaurant.name).where(Restaurant.id == order.restaurant_id)
         )
@@ -26,20 +26,24 @@ class OrderRepository(BaseRepository[Order]):
         if restaurant_name:
             order.restaurant_name = restaurant_name
 
-        # Get dish names for all items
         if order.items:
             dish_ids = [item.dish_id for item in order.items]
             dishes_result = await self.db.execute(
                 select(Dish.id, Dish.name).where(Dish.id.in_(dish_ids))
             )
-            dish_names = {dish_id: dish_name for dish_id, dish_name in dishes_result.all()}
+            dish_names = {
+                dish_id: dish_name
+                for dish_id, dish_name in dishes_result.all()
+            }
 
             for item in order.items:
                 item.dish_name = dish_names.get(item.dish_id)
 
         return order
 
-    async def _enrich_orders_with_names(self, orders: List[Order]) -> List[Order]:
+    async def _enrich_orders_with_names(
+        self, orders: List[Order]
+    ) -> List[Order]:
         """Enrich multiple orders with dish names and restaurant names."""
         for order in orders:
             await self._enrich_order_with_names(order)

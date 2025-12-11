@@ -1,4 +1,5 @@
 """Dish repository for data access."""
+
 from typing import List
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -32,21 +33,25 @@ class DishRepository(BaseRepository[Dish]):
         result = await self.db.execute(
             select(Dish)
             .where(Dish.restaurant_id == restaurant_id)
-            .where(Dish.is_available == True)
+            .where(Dish.is_available.is_(True))
             .offset(skip)
             .limit(limit)
         )
         return list(result.scalars().all())
 
     async def get_by_category(
-        self, restaurant_id: int, category: str, skip: int = 0, limit: int = 100
+        self,
+        restaurant_id: int,
+        category: str,
+        skip: int = 0,
+        limit: int = 100,
     ) -> List[Dish]:
         """Get dishes by category within a restaurant."""
         result = await self.db.execute(
             select(Dish)
             .where(Dish.restaurant_id == restaurant_id)
             .where(Dish.category == category)
-            .where(Dish.is_available == True)
+            .where(Dish.is_available.is_(True))
             .offset(skip)
             .limit(limit)
         )

@@ -2,6 +2,7 @@
 Repository pattern implementation for data access abstraction.
 Implements Repository pattern (GRASP Information Expert).
 """
+
 from app.repositories.base import BaseRepository
 from app.repositories.user import UserRepository
 from app.repositories.restaurant import RestaurantRepository

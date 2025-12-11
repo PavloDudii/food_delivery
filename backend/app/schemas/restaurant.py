@@ -1,4 +1,5 @@
 """Restaurant schemas for request/response validation."""
+
 from datetime import datetime
 from typing import Optional
 from pydantic import BaseModel, Field
@@ -6,6 +7,7 @@ from pydantic import BaseModel, Field
 
 class RestaurantBase(BaseModel):
     """Base restaurant schema."""
+
     name: str = Field(..., min_length=1, max_length=200)
     description: Optional[str] = None
     cuisine_type: str = Field(..., min_length=1, max_length=50)
@@ -17,11 +19,13 @@ class RestaurantBase(BaseModel):
 
 class RestaurantCreate(RestaurantBase):
     """Schema for creating a restaurant."""
+
     pass
 
 
 class RestaurantUpdate(BaseModel):
     """Schema for updating restaurant data."""
+
     name: Optional[str] = Field(None, min_length=1, max_length=200)
     description: Optional[str] = None
     cuisine_type: Optional[str] = Field(None, min_length=1, max_length=50)
@@ -34,6 +38,7 @@ class RestaurantUpdate(BaseModel):
 
 class RestaurantResponse(RestaurantBase):
     """Schema for restaurant response."""
+
     id: int
     owner_id: int
     rating: float
@@ -48,6 +53,7 @@ class RestaurantResponse(RestaurantBase):
 
 class RestaurantFilter(BaseModel):
     """Schema for filtering restaurants."""
+
     cuisine_type: Optional[str] = None
     min_rating: Optional[float] = Field(None, ge=0, le=5)
     max_delivery_time: Optional[int] = Field(None, gt=0)

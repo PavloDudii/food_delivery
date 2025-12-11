@@ -1,4 +1,5 @@
 """Base repository with common CRUD operations."""
+
 from typing import Generic, TypeVar, Type, Optional, List
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
@@ -16,7 +17,9 @@ class BaseRepository(Generic[ModelType]):
 
     async def get(self, id: int) -> Optional[ModelType]:
         """Get a single record by ID."""
-        result = await self.db.execute(select(self.model).where(self.model.id == id))
+        result = await self.db.execute(
+            select(self.model).where(self.model.id == id)
+        )
         return result.scalars().first()
 
     async def get_all(

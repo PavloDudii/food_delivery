@@ -1,4 +1,5 @@
 """Restaurant repository for data access."""
+
 from typing import List, Optional
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,7 +21,7 @@ class RestaurantRepository(BaseRepository[Restaurant]):
         result = await self.db.execute(
             select(Restaurant)
             .where(Restaurant.cuisine_type == cuisine_type)
-            .where(Restaurant.is_active == True)
+            .where(Restaurant.is_active.is_(True))
             .offset(skip)
             .limit(limit)
         )
@@ -36,14 +37,16 @@ class RestaurantRepository(BaseRepository[Restaurant]):
         limit: int = 100,
     ) -> List[Restaurant]:
         """Filter restaurants by various criteria."""
-        query = select(Restaurant).where(Restaurant.is_active == True)
+        query = select(Restaurant).where(Restaurant.is_active.is_(True))
 
         if cuisine_type:
             query = query.where(Restaurant.cuisine_type == cuisine_type)
         if min_rating:
             query = query.where(Restaurant.rating >= min_rating)
         if max_delivery_time:
-            query = query.where(Restaurant.average_delivery_time <= max_delivery_time)
+            query = query.where(
+                Restaurant.average_delivery_time <= max_delivery_time
+            )
         if max_delivery_fee:
             query = query.where(Restaurant.delivery_fee <= max_delivery_fee)
 
