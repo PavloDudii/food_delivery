@@ -1,14 +1,16 @@
 """Delivery strategies for different delivery types."""
+
 from abc import ABC, abstractmethod
 from datetime import datetime, timedelta
-from typing import Dict
 
 
 class DeliveryStrategy(ABC):
     """Abstract delivery strategy interface."""
 
     @abstractmethod
-    def calculate_delivery_fee(self, base_fee: float, distance: float = 0) -> float:
+    def calculate_delivery_fee(
+        self, base_fee: float, distance: float = 0
+    ) -> float:
         """Calculate delivery fee based on strategy."""
         pass
 
@@ -21,7 +23,9 @@ class DeliveryStrategy(ABC):
 class StandardDelivery(DeliveryStrategy):
     """Standard delivery strategy."""
 
-    def calculate_delivery_fee(self, base_fee: float, distance: float = 0) -> float:
+    def calculate_delivery_fee(
+        self, base_fee: float, distance: float = 0
+    ) -> float:
         """Calculate standard delivery fee."""
         return base_fee
 
@@ -33,7 +37,9 @@ class StandardDelivery(DeliveryStrategy):
 class ExpressDelivery(DeliveryStrategy):
     """Express delivery strategy with premium fee."""
 
-    def calculate_delivery_fee(self, base_fee: float, distance: float = 0) -> float:
+    def calculate_delivery_fee(
+        self, base_fee: float, distance: float = 0
+    ) -> float:
         """Calculate express delivery fee (1.5x base fee)."""
         return base_fee * 1.5
 
@@ -45,7 +51,9 @@ class ExpressDelivery(DeliveryStrategy):
 class PickupDelivery(DeliveryStrategy):
     """Pickup delivery strategy with no delivery fee."""
 
-    def calculate_delivery_fee(self, base_fee: float, distance: float = 0) -> float:
+    def calculate_delivery_fee(
+        self, base_fee: float, distance: float = 0
+    ) -> float:
         """No delivery fee for pickup."""
         return 0.0
 

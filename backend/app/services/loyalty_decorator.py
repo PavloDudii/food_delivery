@@ -1,4 +1,5 @@
 """Loyalty system using Decorator pattern for premium features."""
+
 from abc import ABC, abstractmethod
 from app.models.user import User
 

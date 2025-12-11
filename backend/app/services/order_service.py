@@ -1,20 +1,18 @@
 """Order service with business logic."""
-from typing import List, Optional
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.order import Order, OrderItem, OrderStatus
-from app.models.user import User
-from app.models.dish import Dish
 from app.models.delivery import Delivery, DeliveryType
 from app.repositories.order import OrderRepository
 from app.repositories.dish import DishRepository
 from app.repositories.restaurant import RestaurantRepository
 from app.repositories.user import UserRepository
-from app.schemas.order import OrderCreate, OrderItemCreate
-from app.services.payment_strategy import PaymentFactory
+from app.schemas.order import OrderCreate
 from app.services.delivery_strategy import DeliveryFactory
 from app.services.notification_service import NotificationService
 from app.services.loyalty_service import LoyaltyService
+from app.services.geocoding_service import GeocodingService
 
 
 class OrderBuilder:
@@ -52,12 +50,14 @@ class OrderBuilder:
 
     def add_item(self, dish_id: int, quantity: int, price: float):
         """Add item to order."""
-        self.items_data.append({
-            "dish_id": dish_id,
-            "quantity": quantity,
-            "price": price,
-            "subtotal": price * quantity,
-        })
+        self.items_data.append(
+            {
+                "dish_id": dish_id,
+                "quantity": quantity,
+                "price": price,
+                "subtotal": price * quantity,
+            }
+        )
         return self
 
     def calculate_totals(self, delivery_fee: float, discount: float = 0.0):
@@ -116,6 +116,17 @@ class OrderService:
         if not user:
             raise ValueError("User not found")
 
+        # Geocode customer delivery address and update user location
+        geocoding_service = GeocodingService()
+        customer_coords = await geocoding_service.geocode_with_nominatim(
+            order_data.delivery_address
+        )
+        if customer_coords:
+            user.address = order_data.delivery_address
+            user.latitude = customer_coords[0]
+            user.longitude = customer_coords[1]
+            await self.db.flush()
+
         # Build order using Builder pattern
         builder = OrderBuilder(self.db)
         builder.set_customer(customer_id)
@@ -137,8 +148,12 @@ class OrderService:
             food_subtotal += dish.price * item.quantity
 
         # Calculate delivery fee using Strategy pattern
-        delivery_strategy = DeliveryFactory.get_delivery_strategy(delivery_type.value)
-        base_delivery_fee = delivery_strategy.calculate_delivery_fee(restaurant.delivery_fee)
+        delivery_strategy = DeliveryFactory.get_delivery_strategy(
+            delivery_type.value
+        )
+        base_delivery_fee = delivery_strategy.calculate_delivery_fee(
+            restaurant.delivery_fee
+        )
 
         # Apply loyalty discounts
         discount_amount = 0.0
@@ -153,7 +168,9 @@ class OrderService:
         point_discount = 0.0
         if order_data.use_loyalty_discount:
             if await loyalty_service.can_use_discount(user):
-                user, point_discount = await loyalty_service.apply_discount(user)
+                user, point_discount = await loyalty_service.apply_discount(
+                    user
+                )
             else:
                 raise ValueError("Not enough loyalty points for discount")
 
@@ -172,13 +189,17 @@ class OrderService:
 
         # Award loyalty points (1 point per $1 spent on food, after discounts)
         discounted_food_total = food_subtotal - discount_amount
-        points_earned = await loyalty_service.calculate_points_earned(discounted_food_total)
+        points_earned = await loyalty_service.calculate_points_earned(
+            discounted_food_total
+        )
         await loyalty_service.award_points(user, points_earned)
 
         # Increment restaurant order count for loyalty tracking
-        await loyalty_service.increment_restaurant_order_count(customer_id, restaurant.id)
+        await loyalty_service.increment_restaurant_order_count(
+            customer_id, restaurant.id
+        )
 
-        # Create delivery record
+        # Create delivery record with initial courier location at restaurant
         estimated_time = delivery_strategy.estimate_delivery_time(
             restaurant.average_delivery_time
         )
@@ -187,6 +208,9 @@ class OrderService:
             order_id=order.id,
             delivery_type=delivery_type,
             estimated_delivery_time=estimated_time,
+            current_latitude=restaurant.latitude,
+            current_longitude=restaurant.longitude,
+            current_location=restaurant.address,
         )
         self.db.add(delivery)
 

@@ -1,4 +1,5 @@
 """Payment strategies for different payment methods."""
+
 from abc import ABC, abstractmethod
 from typing import Dict
 
@@ -51,7 +52,9 @@ class CardPayment(PaymentStrategy):
             "method": "card",
             "amount": amount,
             "status": "completed",
-            "card_last_four": card_number[-4:] if len(card_number) >= 4 else "****",
+            "card_last_four": (
+                card_number[-4:] if len(card_number) >= 4 else "****"
+            ),
             "message": "Card payment processed successfully",
         }
 

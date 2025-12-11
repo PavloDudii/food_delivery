@@ -1,6 +1,5 @@
 """Loyalty service for managing points, discounts, and premium cards."""
-from datetime import datetime, timedelta
-from typing import Optional
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -41,7 +40,10 @@ class LoyaltyService:
 
     async def can_purchase_premium_card(self, user: User) -> bool:
         """Check if user has enough points for premium card."""
-        return user.loyalty_points >= self.PREMIUM_CARD_COST and not user.is_premium
+        return (
+            user.loyalty_points >= self.PREMIUM_CARD_COST
+            and not user.is_premium
+        )
 
     async def purchase_premium_card(self, user: User) -> User:
         """Purchase premium card (free delivery forever)."""
@@ -74,16 +76,17 @@ class LoyaltyService:
 
         return user, self.DISCOUNT_PERCENTAGE
 
-    async def get_restaurant_discount(self, user_id: int, restaurant_id: int) -> float:
+    async def get_restaurant_discount(
+        self, user_id: int, restaurant_id: int
+    ) -> float:
         """
         Get restaurant-specific loyalty discount (5% after 10 orders).
         Returns discount percentage (0.05 or 0.0).
         """
         result = await self.db.execute(
-            select(UserRestaurantStats)
-            .where(
+            select(UserRestaurantStats).where(
                 UserRestaurantStats.user_id == user_id,
-                UserRestaurantStats.restaurant_id == restaurant_id
+                UserRestaurantStats.restaurant_id == restaurant_id,
             )
         )
         stats = result.scalar_one_or_none()
@@ -97,10 +100,9 @@ class LoyaltyService:
     ) -> UserRestaurantStats:
         """Increment order count for user at restaurant."""
         result = await self.db.execute(
-            select(UserRestaurantStats)
-            .where(
+            select(UserRestaurantStats).where(
                 UserRestaurantStats.user_id == user_id,
-                UserRestaurantStats.restaurant_id == restaurant_id
+                UserRestaurantStats.restaurant_id == restaurant_id,
             )
         )
         stats = result.scalar_one_or_none()
@@ -108,9 +110,7 @@ class LoyaltyService:
         if not stats:
             # Create new stats record
             stats = UserRestaurantStats(
-                user_id=user_id,
-                restaurant_id=restaurant_id,
-                order_count=1
+                user_id=user_id, restaurant_id=restaurant_id, order_count=1
             )
             self.db.add(stats)
         else:
@@ -126,7 +126,7 @@ class LoyaltyService:
         user: User,
         restaurant_id: int,
         food_subtotal: float,
-        use_points_discount: bool = False
+        use_points_discount: bool = False,
     ) -> dict:
         """
         Calculate all applicable discounts for an order.
