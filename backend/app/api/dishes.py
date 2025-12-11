@@ -1,4 +1,5 @@
 """Dish endpoints."""
+
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -8,12 +9,14 @@ from app.models.user import User
 from app.schemas.dish import DishCreate, DishUpdate, DishResponse
 from app.repositories.dish import DishRepository
 from app.repositories.restaurant import RestaurantRepository
-from app.api.dependencies import get_current_restaurant_owner
+from app.core.dependencies import get_current_restaurant_owner
 
 router = APIRouter()
 
 
-@router.post("/", response_model=DishResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/", response_model=DishResponse, status_code=status.HTTP_201_CREATED
+)
 async def create_dish(
     dish_in: DishCreate,
     current_user: User = Depends(get_current_restaurant_owner),
@@ -26,14 +29,17 @@ async def create_dish(
     if not restaurant:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Restaurant not found"
+            detail="Restaurant not found",
         )
 
     # Check ownership
-    if restaurant.owner_id != current_user.id and current_user.role.value != "admin":
+    if (
+        restaurant.owner_id != current_user.id
+        and current_user.role.value != "admin"
+    ):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not enough permissions"
+            detail="Not enough permissions",
         )
 
     dish_repo = DishRepository(db)
@@ -53,7 +59,9 @@ async def get_restaurant_dishes(
 ):
     """Get all dishes for a restaurant."""
     dish_repo = DishRepository(db)
-    dishes = await dish_repo.get_available_dishes(restaurant_id, skip=skip, limit=limit)
+    dishes = await dish_repo.get_available_dishes(
+        restaurant_id, skip=skip, limit=limit
+    )
     return dishes
 
 
@@ -68,8 +76,7 @@ async def get_dish(
 
     if not dish:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Dish not found"
+            status_code=status.HTTP_404_NOT_FOUND, detail="Dish not found"
         )
 
     return dish
@@ -88,18 +95,20 @@ async def update_dish(
 
     if not dish:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Dish not found"
+            status_code=status.HTTP_404_NOT_FOUND, detail="Dish not found"
         )
 
     # Check ownership
     restaurant_repo = RestaurantRepository(db)
     restaurant = await restaurant_repo.get(dish.restaurant_id)
 
-    if restaurant.owner_id != current_user.id and current_user.role.value != "admin":
+    if (
+        restaurant.owner_id != current_user.id
+        and current_user.role.value != "admin"
+    ):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not enough permissions"
+            detail="Not enough permissions",
         )
 
     update_data = dish_update.model_dump(exclude_unset=True)
@@ -121,18 +130,20 @@ async def delete_dish(
 
     if not dish:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Dish not found"
+            status_code=status.HTTP_404_NOT_FOUND, detail="Dish not found"
         )
 
     # Check ownership
     restaurant_repo = RestaurantRepository(db)
     restaurant = await restaurant_repo.get(dish.restaurant_id)
 
-    if restaurant.owner_id != current_user.id and current_user.role.value != "admin":
+    if (
+        restaurant.owner_id != current_user.id
+        and current_user.role.value != "admin"
+    ):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not enough permissions"
+            detail="Not enough permissions",
         )
 
     await dish_repo.delete(dish_id)

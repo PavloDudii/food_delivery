@@ -1,4 +1,5 @@
 """Review endpoints."""
+
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -8,12 +9,14 @@ from app.models.user import User, UserRole
 from app.schemas.review import ReviewCreate, ReviewUpdate, ReviewResponse
 from app.repositories.review import ReviewRepository
 from app.repositories.restaurant import RestaurantRepository
-from app.api.dependencies import get_current_active_user
+from app.core.dependencies import get_current_active_user
 
 router = APIRouter()
 
 
-@router.post("/", response_model=ReviewResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/", response_model=ReviewResponse, status_code=status.HTTP_201_CREATED
+)
 async def create_review(
     review_in: ReviewCreate,
     current_user: User = Depends(get_current_active_user),
@@ -27,7 +30,7 @@ async def create_review(
     if current_user.role != UserRole.CUSTOMER:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only customers can leave reviews"
+            detail="Only customers can leave reviews",
         )
 
     review_repo = ReviewRepository(db)
@@ -38,18 +41,17 @@ async def create_review(
     if not restaurant:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Restaurant not found"
+            detail="Restaurant not found",
         )
 
     # Check if user already reviewed this restaurant
     existing_review = await review_repo.get_user_review_for_restaurant(
-        current_user.id,
-        review_in.restaurant_id
+        current_user.id, review_in.restaurant_id
     )
     if existing_review:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="You have already reviewed this restaurant. Use update instead."
+            detail="You have already reviewed this restaurant",
         )
 
     # Create review
@@ -75,7 +77,7 @@ async def create_review(
         user_id=review.user_id,
         username=current_user.username,
         created_at=review.created_at,
-        updated_at=review.updated_at
+        updated_at=review.updated_at,
     )
 
     return response
@@ -97,10 +99,12 @@ async def get_restaurant_reviews(
     if not restaurant:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Restaurant not found"
+            detail="Restaurant not found",
         )
 
-    reviews = await review_repo.get_by_restaurant(restaurant_id, skip=skip, limit=limit)
+    reviews = await review_repo.get_by_restaurant(
+        restaurant_id, skip=skip, limit=limit
+    )
 
     # Convert to response format
     response_reviews = []
@@ -114,7 +118,7 @@ async def get_restaurant_reviews(
                 user_id=review.user_id,
                 username=review.user.username,
                 created_at=review.created_at,
-                updated_at=review.updated_at
+                updated_at=review.updated_at,
             )
         )
 
@@ -130,7 +134,9 @@ async def get_my_reviews(
 ):
     """Get current user's reviews."""
     review_repo = ReviewRepository(db)
-    reviews = await review_repo.get_by_user(current_user.id, skip=skip, limit=limit)
+    reviews = await review_repo.get_by_user(
+        current_user.id, skip=skip, limit=limit
+    )
 
     # Convert to response format
     response_reviews = []
@@ -144,7 +150,7 @@ async def get_my_reviews(
                 user_id=review.user_id,
                 username=current_user.username,
                 created_at=review.created_at,
-                updated_at=review.updated_at
+                updated_at=review.updated_at,
             )
         )
 
@@ -164,15 +170,14 @@ async def update_review(
 
     if not review:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Review not found"
+            status_code=status.HTTP_404_NOT_FOUND, detail="Review not found"
         )
 
     # Check ownership
     if review.user_id != current_user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not enough permissions"
+            detail="Not enough permissions",
         )
 
     update_data = review_update.model_dump(exclude_unset=True)
@@ -194,7 +199,7 @@ async def update_review(
         user_id=updated_review.user_id,
         username=current_user.username,
         created_at=updated_review.created_at,
-        updated_at=updated_review.updated_at
+        updated_at=updated_review.updated_at,
     )
 
     return response
@@ -212,15 +217,17 @@ async def delete_review(
 
     if not review:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Review not found"
+            status_code=status.HTTP_404_NOT_FOUND, detail="Review not found"
         )
 
     # Check ownership (or admin)
-    if review.user_id != current_user.id and current_user.role != UserRole.ADMIN:
+    if (
+        review.user_id != current_user.id
+        and current_user.role != UserRole.ADMIN
+    ):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not enough permissions"
+            detail="Not enough permissions",
         )
 
     restaurant_id = review.restaurant_id

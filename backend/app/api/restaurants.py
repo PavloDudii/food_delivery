@@ -1,4 +1,5 @@
 """Restaurant endpoints."""
+
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,15 +13,16 @@ from app.schemas.restaurant import (
     RestaurantFilter,
 )
 from app.repositories.restaurant import RestaurantRepository
-from app.api.dependencies import (
-    get_current_active_user,
+from app.core.dependencies import (
     get_current_restaurant_owner,
 )
 
 router = APIRouter()
 
 
-@router.post("/", response_model=RestaurantResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/", response_model=RestaurantResponse, status_code=status.HTTP_201_CREATED
+)
 async def create_restaurant(
     restaurant_in: RestaurantCreate,
     current_user: User = Depends(get_current_restaurant_owner),
@@ -95,7 +97,7 @@ async def get_restaurant(
     if not restaurant:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Restaurant not found"
+            detail="Restaurant not found",
         )
 
     return restaurant
@@ -115,14 +117,17 @@ async def update_restaurant(
     if not restaurant:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Restaurant not found"
+            detail="Restaurant not found",
         )
 
     # Check ownership
-    if restaurant.owner_id != current_user.id and current_user.role.value != "admin":
+    if (
+        restaurant.owner_id != current_user.id
+        and current_user.role.value != "admin"
+    ):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not enough permissions"
+            detail="Not enough permissions",
         )
 
     update_data = restaurant_update.model_dump(exclude_unset=True)
@@ -145,14 +150,17 @@ async def delete_restaurant(
     if not restaurant:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Restaurant not found"
+            detail="Restaurant not found",
         )
 
     # Check ownership
-    if restaurant.owner_id != current_user.id and current_user.role.value != "admin":
+    if (
+        restaurant.owner_id != current_user.id
+        and current_user.role.value != "admin"
+    ):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not enough permissions"
+            detail="Not enough permissions",
         )
 
     await restaurant_repo.delete(restaurant_id)

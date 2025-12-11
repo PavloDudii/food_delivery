@@ -1,1 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Linters/Formatters
+.ruff_cache/
+.mypy_cache/
+.pytest_cache/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Environment
+.env
+venv/
+env/
+ENV/
+
+# Project specific
 logs/
+
+# Distribution / packaging
+dist/
+build/
+*.egg-info/

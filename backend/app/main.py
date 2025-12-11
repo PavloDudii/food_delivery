@@ -1,4 +1,5 @@
 """Main FastAPI application with dependency injection setup."""
+
 import logging
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
@@ -15,10 +16,22 @@ from app.core.exception_handlers import (
     value_error_handler,
 )
 from app.db.base import engine, Base
-from app.api import auth, users, restaurants, dishes, orders, reviews, loyalty
+from app.api import (
+    auth,
+    users,
+    restaurants,
+    dishes,
+    orders,
+    reviews,
+    loyalty,
+    favorites,
+    delivery_tracking,
+)
 
 # Setup logging
-setup_logging(log_level=settings.LOG_LEVEL if hasattr(settings, 'LOG_LEVEL') else "INFO")
+setup_logging(
+    log_level=settings.LOG_LEVEL if hasattr(settings, "LOG_LEVEL") else "INFO"
+)
 logger = logging.getLogger(__name__)
 
 
@@ -63,11 +76,21 @@ app.add_middleware(
 # Include routers
 app.include_router(auth.router, prefix="/api/auth", tags=["authentication"])
 app.include_router(users.router, prefix="/api/users", tags=["users"])
-app.include_router(restaurants.router, prefix="/api/restaurants", tags=["restaurants"])
+app.include_router(
+    restaurants.router, prefix="/api/restaurants", tags=["restaurants"]
+)
 app.include_router(dishes.router, prefix="/api/dishes", tags=["dishes"])
 app.include_router(orders.router, prefix="/api/orders", tags=["orders"])
 app.include_router(reviews.router, prefix="/api/reviews", tags=["reviews"])
 app.include_router(loyalty.router, prefix="/api/loyalty", tags=["loyalty"])
+app.include_router(
+    favorites.router, prefix="/api/favorites", tags=["favorites"]
+)
+app.include_router(
+    delivery_tracking.router,
+    prefix="/api/delivery",
+    tags=["delivery-tracking"],
+)
 
 
 @app.get("/")

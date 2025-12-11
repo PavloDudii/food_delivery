@@ -1,4 +1,5 @@
 """User endpoints."""
+
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -7,7 +8,10 @@ from app.db.base import get_db
 from app.models.user import User
 from app.schemas.user import UserResponse, UserUpdate
 from app.repositories.user import UserRepository
-from app.api.dependencies import get_current_active_user, get_current_admin_user
+from app.core.dependencies import (
+    get_current_active_user,
+    get_current_admin_user,
+)
 
 router = APIRouter()
 
@@ -29,22 +33,20 @@ async def update_current_user(
     """Update current user information."""
     user_repo = UserRepository(db)
 
-    # Check if email is being changed and is already taken
     if user_update.email and user_update.email != current_user.email:
         existing_user = await user_repo.get_by_email(user_update.email)
         if existing_user:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Email already registered"
+                detail="Email already registered",
             )
 
-    # Check if username is being changed and is already taken
     if user_update.username and user_update.username != current_user.username:
         existing_user = await user_repo.get_by_username(user_update.username)
         if existing_user:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Username already taken"
+                detail="Username already taken",
             )
 
     update_data = user_update.model_dump(exclude_unset=True)
@@ -79,8 +81,7 @@ async def get_user(
 
     if not user:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User not found"
+            status_code=status.HTTP_404_NOT_FOUND, detail="User not found"
         )
 
     return user
