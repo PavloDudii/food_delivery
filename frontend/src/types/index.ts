@@ -131,3 +131,31 @@ export interface ReviewUpdate {
   rating?: number;
   comment?: string;
 }
+
+export interface LoyaltyStats {
+  loyalty_points: number;
+  is_premium: boolean;
+  can_buy_premium: boolean;
+  can_use_discount: boolean;
+  restaurant_stats: {
+    restaurant_id: number;
+    order_count: number;
+    has_discount: boolean;
+  }[];
+  premium_card_cost: number;
+  discount_cost: number;
+  discount_percentage: number;
+  restaurant_loyalty_orders: number;
+  restaurant_loyalty_discount: number;
+}
+
+export interface LoyaltyDiscountResponse {
+  point_discount: number;
+  restaurant_discount: number;
+  total_discount: number;
+  discount_amount: number;
+  free_delivery: boolean;
+  points_available: number;
+  can_use_points: boolean;
+  can_buy_premium: boolean;
+}

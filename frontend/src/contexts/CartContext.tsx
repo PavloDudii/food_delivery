@@ -30,7 +30,6 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [showAuthModal, setShowAuthModal] = useState(false);
   const { user } = useAuth();
 
-  // Load cart from localStorage
   useEffect(() => {
     const savedCart = localStorage.getItem('cart');
     if (savedCart) {
@@ -40,7 +39,6 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
-  // Save cart to localStorage
   useEffect(() => {
     if (items.length > 0) {
       localStorage.setItem('cart', JSON.stringify({ items, restaurantId }));
@@ -50,13 +48,11 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [items, restaurantId]);
 
   const addItem = (dish: Dish, quantity = 1) => {
-    // Check if user is authenticated
     if (!user) {
       setShowAuthModal(true);
       return;
     }
 
-    // Check if adding from different restaurant
     if (restaurantId && restaurantId !== dish.restaurant_id) {
       if (
         !window.confirm(

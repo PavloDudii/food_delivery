@@ -7,7 +7,6 @@ const Footer: React.FC = () => {
     <footer className="bg-dark-green text-beige-100 mt-auto">
       <div className="container mx-auto px-4 py-8">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-          {/* Brand */}
           <div className="col-span-1">
             <div className="flex items-center space-x-2 mb-4">
               <UtensilsCrossed className="w-8 h-8 text-beige-300" />
@@ -18,7 +17,6 @@ const Footer: React.FC = () => {
             </p>
           </div>
 
-          {/* Company */}
           <div>
             <h3 className="font-semibold mb-4 text-beige-200">Company</h3>
             <ul className="space-y-2 text-sm">
@@ -40,7 +38,6 @@ const Footer: React.FC = () => {
             </ul>
           </div>
 
-          {/* Support */}
           <div>
             <h3 className="font-semibold mb-4 text-beige-200">Support</h3>
             <ul className="space-y-2 text-sm">
@@ -62,7 +59,6 @@ const Footer: React.FC = () => {
             </ul>
           </div>
 
-          {/* Partner */}
           <div>
             <h3 className="font-semibold mb-4 text-beige-200">Partner</h3>
             <ul className="space-y-2 text-sm">

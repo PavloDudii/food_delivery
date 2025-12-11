@@ -22,7 +22,6 @@ const api = axios.create({
   },
 });
 
-// Request interceptor - Add auth token
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('token');
@@ -41,7 +40,6 @@ api.interceptors.request.use(
   }
 );
 
-// Response interceptor - Handle errors globally
 api.interceptors.response.use(
   (response) => {
     console.log(`[API Response] ${response.config.method?.toUpperCase()} ${response.config.url}`, {
@@ -52,13 +50,11 @@ api.interceptors.response.use(
   },
   (error) => {
     if (error.response) {
-      // Server responded with error status
       console.error(`[API Error] ${error.config?.method?.toUpperCase()} ${error.config?.url}`, {
         status: error.response.status,
         data: error.response.data,
       });
 
-      // Handle validation errors specifically
       if (error.response.status === 422 && error.response.data.errors) {
         const validationErrors = error.response.data.errors
           .map((err: any) => `${err.field}: ${err.message}`)
@@ -66,9 +62,7 @@ api.interceptors.response.use(
         console.error('[Validation Errors]', validationErrors);
       }
 
-      // Handle auth errors
       if (error.response.status === 401) {
-        // Don't redirect if this is a login attempt (login failures should be handled by the form)
         const isLoginRequest = error.config?.url?.includes('/auth/login');
         if (!isLoginRequest) {
           console.warn('[Auth Error] Unauthorized - redirecting to login');
@@ -77,20 +71,17 @@ api.interceptors.response.use(
         }
       }
     } else if (error.request) {
-      // Request made but no response
       console.error('[API Error] No response received', {
         url: error.config?.url,
         method: error.config?.method,
       });
     } else {
-      // Error setting up request
       console.error('[API Error] Request setup failed', error.message);
     }
     return Promise.reject(error);
   }
 );
 
-// Auth API
 export const authAPI = {
   login: async (credentials: LoginCredentials): Promise<AuthResponse> => {
     const formData = new URLSearchParams();
@@ -111,7 +102,6 @@ export const authAPI = {
   },
 };
 
-// User API
 export const userAPI = {
   getMe: async (): Promise<User> => {
     const { data } = await api.get<User>('/users/me');
@@ -124,7 +114,6 @@ export const userAPI = {
   },
 };
 
-// Restaurant API
 export const restaurantAPI = {
   getAll: async (skip = 0, limit = 100): Promise<Restaurant[]> => {
     const { data } = await api.get<Restaurant[]>('/restaurants/', {
@@ -168,7 +157,6 @@ export const restaurantAPI = {
   },
 };
 
-// Dish API
 export const dishAPI = {
   getByRestaurant: async (restaurantId: number, skip = 0, limit = 100): Promise<Dish[]> => {
     const { data } = await api.get<Dish[]>(`/dishes/restaurant/${restaurantId}`, {
@@ -197,7 +185,6 @@ export const dishAPI = {
   },
 };
 
-// Order API
 export const orderAPI = {
   create: async (
     order: {
@@ -255,7 +242,6 @@ export const orderAPI = {
   },
 };
 
-// Review API
 export const reviewAPI = {
   create: async (review: ReviewCreate): Promise<Review> => {
     const { data } = await api.post<Review>('/reviews/', review);
@@ -283,6 +269,68 @@ export const reviewAPI = {
 
   delete: async (id: number): Promise<void> => {
     await api.delete(`/reviews/${id}`);
+  },
+};
+
+export const loyaltyAPI = {
+  calculateDiscounts: async (restaurantId: number, foodSubtotal: number, usePointsDiscount: boolean) => {
+    const { data } = await api.post('/loyalty/calculate-discounts', {
+      restaurant_id: restaurantId,
+      food_subtotal: foodSubtotal,
+      use_points_discount: usePointsDiscount,
+    });
+    return data;
+  },
+
+  purchasePremiumCard: async () => {
+    const { data } = await api.post('/loyalty/purchase-premium-card');
+    return data;
+  },
+
+  getStats: async () => {
+    const { data } = await api.get('/loyalty/stats');
+    return data;
+  },
+};
+
+export const favoritesAPI = {
+  getFavorites: async (): Promise<Restaurant[]> => {
+    const { data } = await api.get<Restaurant[]>('/favorites');
+    return data;
+  },
+
+  addFavorite: async (restaurantId: number) => {
+    const { data } = await api.post(`/favorites/${restaurantId}`);
+    return data;
+  },
+
+  removeFavorite: async (restaurantId: number) => {
+    await api.delete(`/favorites/${restaurantId}`);
+  },
+
+  checkFavorite: async (restaurantId: number): Promise<{ is_favorite: boolean }> => {
+    const { data } = await api.get(`/favorites/check/${restaurantId}`);
+    return data;
+  },
+};
+
+export const deliveryAPI = {
+  trackDelivery: async (orderId: number) => {
+    const { data } = await api.get(`/delivery/track/${orderId}`);
+    return data;
+  },
+
+  updateCourierLocation: async (
+    deliveryId: number,
+    location: { latitude: number; longitude: number; current_location?: string }
+  ) => {
+    const { data } = await api.put(`/delivery/${deliveryId}/location`, location);
+    return data;
+  },
+
+  moveCourier: async (orderId: number, direction: 'forward' | 'backward') => {
+    const { data } = await api.post(`/delivery/${orderId}/move-courier/${direction}`);
+    return data;
   },
 };
 

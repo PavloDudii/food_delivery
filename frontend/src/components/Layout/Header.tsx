@@ -19,13 +19,11 @@ const Header: React.FC = () => {
     <header className="bg-dark-green text-white sticky top-0 z-50 shadow-lg">
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16">
-          {/* Logo */}
           <Link to="/" className="flex items-center space-x-2 text-2xl font-bold">
             <UtensilsCrossed className="w-8 h-8 text-beige-300" />
             <span className="text-beige-100">FoodDash</span>
           </Link>
 
-          {/* Desktop Navigation */}
           <nav className="hidden md:flex items-center space-x-6">
             <Link
               to="/restaurants"
@@ -103,7 +101,6 @@ const Header: React.FC = () => {
             )}
           </nav>
 
-          {/* Mobile Menu Button */}
           <button
             className="md:hidden"
             onClick={() => setIsMenuOpen(!isMenuOpen)}
@@ -112,7 +109,6 @@ const Header: React.FC = () => {
           </button>
         </div>
 
-        {/* Mobile Navigation */}
         {isMenuOpen && (
           <div className="md:hidden py-4 border-t border-primary-700">
             <nav className="flex flex-col space-y-3">

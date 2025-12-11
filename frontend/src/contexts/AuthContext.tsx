@@ -51,7 +51,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const register = async (data: RegisterData) => {
     await authAPI.register(data);
-    // Auto login after registration
     await login({ username: data.username, password: data.password });
   };
 

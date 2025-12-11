@@ -1,13 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import { Clock, MapPin, DollarSign, Package, RefreshCw } from 'lucide-react';
+import { Clock, MapPin, DollarSign, Package, RefreshCw, CheckCircle, Navigation } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { orderAPI } from '../services/api';
 import type { Order } from '../types';
+import ConfirmModal from '../components/Modal/ConfirmModal';
 import NotificationModal from '../components/Modal/NotificationModal';
 
 const OrdersPage: React.FC = () => {
+  const navigate = useNavigate();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [orderToComplete, setOrderToComplete] = useState<number | null>(null);
   const [notification, setNotification] = useState<{ isOpen: boolean; title: string; message: string; type: 'success' | 'error' }>({
     isOpen: false,
     title: '',
@@ -46,6 +51,35 @@ const OrdersPage: React.FC = () => {
         isOpen: true,
         title: 'Reorder Failed',
         message: err.response?.data?.detail || 'Failed to reorder',
+        type: 'error',
+      });
+    }
+  };
+
+  const handleCompleteOrderClick = (orderId: number) => {
+    setOrderToComplete(orderId);
+    setShowConfirmModal(true);
+  };
+
+  const handleConfirmComplete = async () => {
+    if (!orderToComplete) return;
+
+    try {
+      await orderAPI.completeOrder(orderToComplete);
+      await loadOrders();
+      setShowConfirmModal(false);
+      setOrderToComplete(null);
+      setNotification({
+        isOpen: true,
+        title: 'Order Completed',
+        message: 'Thank you! Your order has been marked as completed.',
+        type: 'success',
+      });
+    } catch (err: any) {
+      setNotification({
+        isOpen: true,
+        title: 'Failed to Complete',
+        message: err.response?.data?.detail || 'Failed to complete order',
         type: 'error',
       });
     }
@@ -134,10 +168,10 @@ const OrdersPage: React.FC = () => {
 
   // Separate active and completed orders
   const activeOrders = orders.filter(
-    (order) => order.status !== 'completed' && order.status !== 'cancelled' && order.status !== 'delivered'
+    (order) => order.status !== 'completed' && order.status !== 'cancelled'
   );
   const completedOrders = orders.filter(
-    (order) => order.status === 'completed' || order.status === 'cancelled' || order.status === 'delivered'
+    (order) => order.status === 'completed' || order.status === 'cancelled'
   );
 
   const renderOrders = (orderList: Order[], emptyMessage: string) => {
@@ -236,6 +270,25 @@ const OrdersPage: React.FC = () => {
                   {/* Actions */}
                   <div className="border-t border-gray-200 pt-4">
                     <div className="flex gap-3">
+                      {/* Track Delivery button for active orders */}
+                      {(order.status === 'preparing' || order.status === 'ready' || order.status === 'delivering' || order.status === 'delivered') && (
+                        <button
+                          onClick={() => navigate(`/track-delivery/${order.id}`)}
+                          className="btn-primary text-sm flex items-center gap-2"
+                        >
+                          <Navigation className="w-4 h-4" />
+                          Track Delivery
+                        </button>
+                      )}
+                      {order.status === 'delivered' && (
+                        <button
+                          onClick={() => handleCompleteOrderClick(order.id)}
+                          className="btn-secondary text-sm flex items-center gap-2"
+                        >
+                          <CheckCircle className="w-4 h-4" />
+                          Confirm Delivery
+                        </button>
+                      )}
                       {(order.status === 'delivered' || order.status === 'completed' || order.status === 'cancelled') && (
                         <button
                           onClick={() => handleReorder(order.id)}
@@ -287,6 +340,21 @@ const OrdersPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Confirm Delivery Modal */}
+      <ConfirmModal
+        isOpen={showConfirmModal}
+        onClose={() => {
+          setShowConfirmModal(false);
+          setOrderToComplete(null);
+        }}
+        onConfirm={handleConfirmComplete}
+        title="Confirm Delivery"
+        message="Have you received your order? This action will mark the order as completed."
+        confirmText="Yes, I Received It"
+        cancelText="Not Yet"
+        type="success"
+      />
 
       {/* Notification Modal */}
       <NotificationModal

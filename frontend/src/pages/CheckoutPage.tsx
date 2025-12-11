@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { CreditCard, Wallet, DollarSign, TruckIcon, Clock, MapPin, ArrowLeft } from 'lucide-react';
+import { CreditCard, Wallet, DollarSign, TruckIcon, Clock, MapPin, ArrowLeft, Star, Crown, Percent, Award } from 'lucide-react';
 import { useCart } from '../contexts/CartContext';
 import { useAuth } from '../contexts/AuthContext';
-import { orderAPI, restaurantAPI } from '../services/api';
-import type { DeliveryType, PaymentMethod, Restaurant } from '../types';
+import { orderAPI, restaurantAPI, loyaltyAPI } from '../services/api';
+import type { DeliveryType, PaymentMethod, Restaurant, LoyaltyDiscountResponse } from '../types';
 
 const CheckoutPage: React.FC = () => {
   const { items, getTotal, clearCart, restaurantId } = useCart();
@@ -17,6 +17,8 @@ const CheckoutPage: React.FC = () => {
   const [deliveryType, setDeliveryType] = useState<DeliveryType>('standard');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [usePointsDiscount, setUsePointsDiscount] = useState(false);
+  const [loyaltyData, setLoyaltyData] = useState<LoyaltyDiscountResponse | null>(null);
 
   useEffect(() => {
     const loadRestaurant = async () => {
@@ -32,13 +34,34 @@ const CheckoutPage: React.FC = () => {
     loadRestaurant();
   }, [restaurantId]);
 
+  // Load loyalty discount data
+  useEffect(() => {
+    const loadLoyaltyData = async () => {
+      if (restaurantId && user) {
+        try {
+          const foodSubtotal = getTotal();
+          const data = await loyaltyAPI.calculateDiscounts(restaurantId, foodSubtotal, usePointsDiscount);
+          setLoyaltyData(data);
+        } catch (err) {
+          console.error('Failed to load loyalty data:', err);
+        }
+      }
+    };
+    loadLoyaltyData();
+  }, [restaurantId, user, usePointsDiscount, items]);
+
   // Calculate delivery fee based on restaurant's base fee and delivery type
   const baseDeliveryFee = restaurant?.delivery_fee || 0;
-  const deliveryFee =
+  const calculatedDeliveryFee =
     deliveryType === 'express' ? baseDeliveryFee * 1.5 :
     deliveryType === 'pickup' ? 0 :
     baseDeliveryFee;
-  const subtotal = getTotal();
+
+  // Apply loyalty benefits
+  const foodSubtotal = getTotal();
+  const discountAmount = loyaltyData?.discount_amount || 0;
+  const deliveryFee = loyaltyData?.free_delivery ? 0 : calculatedDeliveryFee;
+  const subtotal = foodSubtotal - discountAmount;
   const total = subtotal + deliveryFee;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -72,6 +95,7 @@ const CheckoutPage: React.FC = () => {
         restaurant_id: restaurantId,
         payment_method: paymentMethod,
         delivery_address: deliveryType === 'pickup' ? 'Pickup at restaurant' : deliveryAddress,
+        use_loyalty_discount: usePointsDiscount,
         items: items.map((item) => ({
           dish_id: item.id,
           quantity: item.quantity,
@@ -309,16 +333,85 @@ const CheckoutPage: React.FC = () => {
                       ))}
                     </div>
 
+                    {/* Loyalty Options */}
+                    {loyaltyData && user && (
+                      <div className="border-t border-gray-200 pt-4 mb-4">
+                        <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                          <Star className="w-5 h-5 text-yellow-500" />
+                          Loyalty Rewards
+                        </h3>
+
+                        {/* Premium Status */}
+                        {loyaltyData.free_delivery && (
+                          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 mb-3">
+                            <div className="flex items-center gap-2">
+                              <Crown className="w-5 h-5 text-yellow-600" />
+                              <span className="text-sm font-semibold text-yellow-800">
+                                Premium Member - Free Delivery!
+                              </span>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Points Discount Option */}
+                        {loyaltyData.can_use_points && (
+                          <label className="flex items-start gap-3 p-3 rounded-lg border-2 cursor-pointer transition-all mb-3 hover:bg-primary-50">
+                            <input
+                              type="checkbox"
+                              checked={usePointsDiscount}
+                              onChange={(e) => setUsePointsDiscount(e.target.checked)}
+                              className="w-5 h-5 text-primary-600 mt-0.5"
+                            />
+                            <div className="flex-1">
+                              <div className="font-semibold text-gray-900 flex items-center gap-2">
+                                <Percent className="w-4 h-4" />
+                                Use 50 Points for 10% Off Food
+                              </div>
+                              <div className="text-xs text-gray-600 mt-1">
+                                You have {loyaltyData.points_available} points available
+                              </div>
+                            </div>
+                          </label>
+                        )}
+
+                        {/* Restaurant Loyalty Discount */}
+                        {loyaltyData.restaurant_discount > 0 && (
+                          <div className="bg-green-50 border border-green-200 rounded-lg p-3">
+                            <div className="flex items-center gap-2">
+                              <Award className="w-5 h-5 text-green-600" />
+                              <span className="text-sm font-semibold text-green-800">
+                                Restaurant Loyalty: 5% OFF
+                              </span>
+                            </div>
+                            <p className="text-xs text-gray-600 mt-1">
+                              You've ordered 10+ times from this restaurant!
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
                     <div className="border-t border-gray-200 pt-4 space-y-3 mb-6">
                       <div className="flex justify-between text-gray-600">
-                        <span>Subtotal</span>
-                        <span className="font-medium">${subtotal.toFixed(2)}</span>
+                        <span>Food Subtotal</span>
+                        <span className="font-medium">${foodSubtotal.toFixed(2)}</span>
                       </div>
+
+                      {discountAmount > 0 && (
+                        <div className="flex justify-between text-green-600">
+                          <span>Discounts Applied</span>
+                          <span className="font-medium">-${discountAmount.toFixed(2)}</span>
+                        </div>
+                      )}
 
                       <div className="flex justify-between text-gray-600">
                         <span>Delivery Fee ({deliveryType})</span>
                         <span className="font-medium">
-                          {deliveryFee === 0 ? 'Free' : `$${deliveryFee.toFixed(2)}`}
+                          {deliveryFee === 0 ? (
+                            <span className="text-green-600 font-bold">Free</span>
+                          ) : (
+                            `$${deliveryFee.toFixed(2)}`
+                          )}
                         </span>
                       </div>
 
@@ -327,6 +420,11 @@ const CheckoutPage: React.FC = () => {
                           <span>Total</span>
                           <span className="text-primary-600">${total.toFixed(2)}</span>
                         </div>
+                        {discountAmount > 0 && (
+                          <div className="text-xs text-green-600 mt-1 text-right">
+                            You saved ${discountAmount.toFixed(2)}!
+                          </div>
+                        )}
                       </div>
                     </div>
 

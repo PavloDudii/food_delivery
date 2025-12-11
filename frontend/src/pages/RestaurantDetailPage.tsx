@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Star, Clock, TruckIcon, ArrowLeft, Plus } from 'lucide-react';
-import { restaurantAPI, dishAPI } from '../services/api';
+import { Star, Clock, TruckIcon, ArrowLeft, Plus, Heart } from 'lucide-react';
+import { restaurantAPI, dishAPI, favoritesAPI } from '../services/api';
 import { useCart } from '../contexts/CartContext';
 import { useAuth } from '../contexts/AuthContext';
 import type { Restaurant, Dish } from '../types';
@@ -13,14 +13,16 @@ const RestaurantDetailPage: React.FC = () => {
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [dishes, setDishes] = useState<Dish[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isFavorite, setIsFavorite] = useState(false);
   const { addItem } = useCart();
   const { user } = useAuth();
 
   useEffect(() => {
     if (id) {
       loadData();
+      checkFavoriteStatus();
     }
-  }, [id]);
+  }, [id, user]);
 
   const loadData = async () => {
     setLoading(true);
@@ -35,6 +37,31 @@ const RestaurantDetailPage: React.FC = () => {
       console.error('Error loading restaurant:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const checkFavoriteStatus = async () => {
+    if (!user || !id) return;
+    try {
+      const { is_favorite } = await favoritesAPI.checkFavorite(Number(id));
+      setIsFavorite(is_favorite);
+    } catch (error) {
+      console.error('Error checking favorite status:', error);
+    }
+  };
+
+  const toggleFavorite = async () => {
+    if (!id) return;
+    try {
+      if (isFavorite) {
+        await favoritesAPI.removeFavorite(Number(id));
+        setIsFavorite(false);
+      } else {
+        await favoritesAPI.addFavorite(Number(id));
+        setIsFavorite(true);
+      }
+    } catch (error) {
+      console.error('Error toggling favorite:', error);
     }
   };
 
@@ -116,9 +143,24 @@ const RestaurantDetailPage: React.FC = () => {
             <div className="text-8xl">🍽️</div>
           </div>
 
-          <h1 className="text-4xl md:text-5xl font-bold text-center mb-4">
-            {restaurant.name}
-          </h1>
+          <div className="flex items-center justify-center gap-4 mb-4">
+            <h1 className="text-4xl md:text-5xl font-bold text-center">
+              {restaurant.name}
+            </h1>
+            {user && user.role === 'customer' && (
+              <button
+                onClick={toggleFavorite}
+                className={`p-3 rounded-full transition-all ${
+                  isFavorite
+                    ? 'bg-red-500 text-white hover:bg-red-600'
+                    : 'bg-white/20 text-white hover:bg-white/30'
+                }`}
+                title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+              >
+                <Heart className={`w-6 h-6 ${isFavorite ? 'fill-current' : ''}`} />
+              </button>
+            )}
+          </div>
 
           {restaurant.description && (
             <p className="text-center text-beige-100 text-lg mb-6 max-w-2xl mx-auto">

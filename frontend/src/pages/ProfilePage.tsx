@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { User, Mail, Phone, MapPin, Award, Crown, LogOut, Save } from 'lucide-react';
+import { User, Mail, Phone, MapPin, LogOut, Save } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { userAPI } from '../services/api';
+import LoyaltyCard from '../components/Loyalty/LoyaltyCard';
+import FavoritesList from '../components/Favorites/FavoritesList';
 
 const ProfilePage: React.FC = () => {
   const { user, logout } = useAuth();
@@ -197,48 +199,11 @@ const ProfilePage: React.FC = () => {
               </div>
             </div>
 
-            {/* Loyalty & Membership Card */}
-            <div className="card">
-              <div className="p-6">
-                <h2 className="text-2xl font-bold text-gray-900 mb-6">Rewards & Membership</h2>
+            {/* Loyalty Card */}
+            <LoyaltyCard />
 
-                <div className="grid md:grid-cols-2 gap-6">
-                  {/* Loyalty Points */}
-                  <div className="bg-gradient-to-br from-primary-50 to-primary-100 rounded-lg p-6">
-                    <Award className="w-8 h-8 text-primary-600 mb-3" />
-                    <div className="text-sm text-gray-600 mb-1">Loyalty Points</div>
-                    <div className="text-3xl font-bold text-primary-600">
-                      {user.loyalty_points || 0}
-                    </div>
-                    <div className="text-xs text-gray-500 mt-2">
-                      Earn points with every order!
-                    </div>
-                  </div>
-
-                  {/* Premium Status */}
-                  <div className={`rounded-lg p-6 ${
-                    user.is_premium
-                      ? 'bg-gradient-to-br from-yellow-50 to-yellow-100'
-                      : 'bg-gradient-to-br from-gray-50 to-gray-100'
-                  }`}>
-                    <Crown className={`w-8 h-8 mb-3 ${
-                      user.is_premium ? 'text-yellow-600' : 'text-gray-400'
-                    }`} />
-                    <div className="text-sm text-gray-600 mb-1">Membership Status</div>
-                    <div className={`text-2xl font-bold ${
-                      user.is_premium ? 'text-yellow-600' : 'text-gray-600'
-                    }`}>
-                      {user.is_premium ? 'Premium Member' : 'Standard'}
-                    </div>
-                    <div className="text-xs text-gray-500 mt-2">
-                      {user.is_premium
-                        ? 'Enjoy exclusive benefits!'
-                        : 'Upgrade to unlock premium features'}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+            {/* Favorite Restaurants */}
+            <FavoritesList />
 
             {/* Account Actions */}
             <div className="card">

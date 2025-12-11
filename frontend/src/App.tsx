@@ -16,6 +16,7 @@ import ProfilePage from './pages/ProfilePage';
 import MyRestaurantPage from './pages/MyRestaurantPage';
 import MenuManagementPage from './pages/MenuManagementPage';
 import RestaurantOrdersPage from './pages/RestaurantOrdersPage';
+import DeliveryTrackingPage from './pages/DeliveryTrackingPage';
 
 function App() {
   return (
@@ -39,6 +40,7 @@ function App() {
                 <Route path="/my-restaurant" element={<MyRestaurantPage />} />
                 <Route path="/my-restaurant/menu" element={<MenuManagementPage />} />
                 <Route path="/my-restaurant/:restaurantId/orders" element={<RestaurantOrdersPage />} />
+                <Route path="/track-delivery/:orderId" element={<DeliveryTrackingPage />} />
               </Routes>
             </main>
             <Footer />
